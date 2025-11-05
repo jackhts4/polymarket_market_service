@@ -10,7 +10,7 @@ import asyncio
 import logging
 
 from orderbook_service import OrderbookService
-from orderbook_types import OrderbookSnapshot
+from orderbook_types import Orderbook
 
 logger = logging.getLogger(__name__)
 
@@ -38,7 +38,7 @@ class OrderbookResponse(BaseModel):
     timestamp: datetime
     
     @classmethod
-    def from_snapshot(cls, snapshot: OrderbookSnapshot):
+    def from_snapshot(cls, snapshot: Orderbook):
         best_bid = snapshot.get_best_bid()
         best_ask = snapshot.get_best_ask()
         

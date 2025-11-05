@@ -7,8 +7,8 @@ from typing import Dict, Optional, Tuple, List, Callable
 from datetime import datetime
 from decimal import Decimal
 
-from orderbook_types import OrderbookSnapshot
-from polymarket_wss_client import SimplePolymarketClient
+from orderbook_types import Orderbook
+from polymarket_wss_client import PolymarketWssClient
 from simple_kalshi_client import SimpleKalshiClient
 
 logger = logging.getLogger(__name__)
@@ -21,7 +21,7 @@ class OrderbookService:
     
     def __init__(self, 
                  kalshi_api_key: Optional[str] = None,
-                 on_orderbook_update: Optional[Callable[[str, OrderbookSnapshot], None]] = None):
+                 on_orderbook_update: Optional[Callable[[str, Orderbook], None]] = None):
         """
         Initialize the orderbook service.
         
@@ -30,7 +30,7 @@ class OrderbookService:
             on_orderbook_update: Callback when any orderbook updates (exchange, snapshot)
         """
         # Initialize exchange clients
-        self.polymarket_client = SimplePolymarketClient(
+        self.polymarket_client = PolymarketWssClient(
             on_orderbook_update=self._handle_polymarket_update
         )
         self.kalshi_client = SimpleKalshiClient(
@@ -39,7 +39,7 @@ class OrderbookService:
         )
         
         # Store all orderbooks
-        self.orderbooks: Dict[str, Dict[str, OrderbookSnapshot]] = {
+        self.orderbooks: Dict[str, Dict[str, Orderbook]] = {
             "polymarket": {},
             "kalshi": {}
         }
@@ -90,7 +90,7 @@ class OrderbookService:
         self.add_event_mapping(poly_token, kalshi_ticker)
         
         # Subscribe to both markets
-        await self.polymarket_client.add_market(poly_token)
+        await self.polymarket_client.add_token(poly_token)
         await self.kalshi_client.add_market(kalshi_ticker)
         
         logger.info(f"Added market pair: Poly {poly_token} <-> Kalshi {kalshi_ticker}")
@@ -110,7 +110,7 @@ class OrderbookService:
             
         logger.info(f"Removed market pair for Poly token {poly_token}")
         
-    def get_orderbook_pair(self, poly_token: str) -> Optional[Tuple[OrderbookSnapshot, OrderbookSnapshot]]:
+    def get_orderbook_pair(self, poly_token: str) -> Optional[Tuple[Orderbook, Orderbook]]:
         """
         Get orderbook pair for a given Polymarket token.
         
@@ -128,7 +128,7 @@ class OrderbookService:
             return (poly_book, kalshi_book)
         return None
         
-    def get_all_orderbook_pairs(self) -> Dict[str, Tuple[OrderbookSnapshot, OrderbookSnapshot]]:
+    def get_all_orderbook_pairs(self) -> Dict[str, Tuple[Orderbook, Orderbook]]:
         """Get all orderbook pairs"""
         pairs = {}
         
@@ -215,7 +215,7 @@ class OrderbookService:
         }
         return stats
         
-    def _handle_polymarket_update(self, snapshot: OrderbookSnapshot):
+    def _handle_polymarket_update(self, snapshot: Orderbook):
         """Handle Polymarket orderbook update"""
         self.orderbooks["polymarket"][snapshot.market_id] = snapshot
         
@@ -224,7 +224,7 @@ class OrderbookService:
             if self.on_orderbook_update:
                 self.on_orderbook_update("polymarket", snapshot)
                 
-    def _handle_kalshi_update(self, snapshot: OrderbookSnapshot):
+    def _handle_kalshi_update(self, snapshot: Orderbook):
         """Handle Kalshi orderbook update"""
         self.orderbooks["kalshi"][snapshot.market_id] = snapshot
         

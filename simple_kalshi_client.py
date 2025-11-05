@@ -11,7 +11,7 @@ from decimal import Decimal
 import websockets
 from datetime import datetime
 
-from orderbook_types import OrderbookSnapshot
+from orderbook_types import Orderbook
 from typing import Optional
 import base64
 from cryptography.hazmat.primitives import hashes, serialization
@@ -73,19 +73,19 @@ def sign_pss_text(private_key: rsa.RSAPrivateKey, text: str) -> str:
 class SimpleKalshiClient:
     """
     Single-connection Kalshi WebSocket client that:
-      - uses same public API as SimplePolymarketClient
+      - uses same public API as PolymarketWssClient
       - stores full depth in memory
       - applies 'orderbook_delta' messages additively
     """
 
     def __init__(self,
                  api_key: Optional[str] = None,
-                 on_orderbook_update: Optional[Callable[[OrderbookSnapshot], None]] = None):
+                 on_orderbook_update: Optional[Callable[[Orderbook], None]] = None):
         self.api_key = api_key or API_KEY
         self.ws = None
         self.ws_task: Optional[asyncio.Task] = None
 
-        self.orderbooks: Dict[str, OrderbookSnapshot] = {}
+        self.orderbooks: Dict[str, Orderbook] = {}
         self.subscribed_tickers: Set[str] = set()
         self.on_orderbook_update = on_orderbook_update
 
@@ -95,7 +95,7 @@ class SimpleKalshiClient:
 
         self._next_id = 1  # message id counter if you want unique subscribe ids
 
-    # ---------- Public API (same names as SimplePolymarketClient) ----------
+    # ---------- Public API (same names as PolymarketWssClient) ----------
 
     async def start(self):
         if self.running:
@@ -143,10 +143,10 @@ class SimpleKalshiClient:
         # Kalshi WS doesn’t expose an unsubscribe; we just stop tracking locally.
         logger.info(f"Removed Kalshi ticker {ticker}")
 
-    def get_orderbook(self, ticker: str) -> Optional[OrderbookSnapshot]:
+    def get_orderbook(self, ticker: str) -> Optional[Orderbook]:
         return self.orderbooks.get(ticker)
 
-    def get_all_orderbooks(self) -> Dict[str, OrderbookSnapshot]:
+    def get_all_orderbooks(self) -> Dict[str, Orderbook]:
         return dict(self.orderbooks)
 
     # ----------------------- Connection lifecycle -----------------------
@@ -270,7 +270,7 @@ class SimpleKalshiClient:
         yes_bids.sort(key=lambda x: x[0], reverse=True)
         yes_asks.sort(key=lambda x: x[0])
 
-        ob = OrderbookSnapshot(
+        ob = Orderbook(
             exchange="kalshi",
             market_id=ticker,
             bids=yes_bids,

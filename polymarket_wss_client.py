@@ -9,7 +9,7 @@ import websockets
 from datetime import datetime
 from pprint import pprint
 
-from orderbook_types import OrderbookSnapshot
+from orderbook_types import Orderbook
 from decimal import Decimal
 from datetime import datetime
 
@@ -35,9 +35,9 @@ logger = logging.getLogger(__name__)
 ws_url = "wss://ws-subscriptions-clob.polymarket.com/ws/market"
 
 class PolymarketWssClient:
-    def __init__(self, on_orderbook_update: Optional[Callable[[OrderbookSnapshot], None]] = None):
+    def __init__(self, on_orderbook_update: Optional[Callable[[Orderbook], None]] = None):
         self.ws: Optional[websockets.WebSocketClientProtocol] = None
-        self.orderbooks: Dict[str, OrderbookSnapshot] = {}
+        self.orderbooks: Dict[str, Orderbook] = {}
         self.subscribed_tokens: Set[str] = set()
         self.on_orderbook_update = on_orderbook_update
         self.running = False
@@ -79,10 +79,10 @@ class PolymarketWssClient:
         self.orderbooks.pop(token_id, None)
         logger.info(f"Removed Polymarket token {token_id}")
 
-    def get_orderbook(self, token_id: str) -> Optional[OrderbookSnapshot]:
+    def get_orderbook(self, token_id: str) -> Optional[Orderbook]:
         return self.orderbooks.get(token_id)
 
-    def get_all_orderbooks(self) -> Dict[str, OrderbookSnapshot]:
+    def get_all_orderbooks(self) -> Dict[str, Orderbook]:
         return self.orderbooks.copy()
 
     async def _maintain_connection(self):
@@ -205,10 +205,10 @@ class PolymarketWssClient:
         asks.sort(key=lambda x: x[0])
 
         # Create or update snapshot
-        from orderbook_types import OrderbookSnapshot  # local import avoids cyclical import issues
+        from orderbook_types import Orderbook  # local import avoids cyclical import issues
         ob = self.orderbooks.get(asset_id)
         if ob is None:
-            ob = OrderbookSnapshot(
+            ob = Orderbook(
                 exchange="polymarket",
                 market_id=asset_id,
                 bids=bids,
